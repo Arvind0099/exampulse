@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local `wrangler dev`. .dev.vars is git-ignored; never commit real values.
+# In production, set these with `wrangler secret put <NAME>` after the review in docs/supabase.md.
+
+# DATA_BACKEND=supabase
+# SUPABASE_URL=https://<project-ref>.supabase.co
+# SUPABASE_READ_KEY=<publishable or anon key: read-only API access>
+# SUPABASE_SERVICE_ROLE_KEY=<secret or service_role key: used only by the cron to write>
+# PUBLIC_ORIGIN=https://<your-worker-host>

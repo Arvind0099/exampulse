@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091018">
+  <meta name="description" content="SSC, railway, banking and other Indian exam notices from selected sources, each linked to where it came from. Results are provisional: confirm on the official site.">
+  <title>ExamPulse — Indian exam notices, linked to source</title>
+  <link rel="preload" href="/api/v1/news?limit=100" as="fetch" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="alternate" type="application/rss+xml" title="ExamPulse exam notices (RSS)" href="/rss.xml">
+  <link rel="alternate" type="application/feed+json" title="ExamPulse exam notices (JSON Feed)" href="/feed.json">
+  <script defer src="/app.js"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+  <a class="skip-link" href="#updates">Skip to updates</a>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">E<span>.</span></span><span>ExamPulse</span></a>
+    <nav aria-label="Main"><a href="#updates">Updates</a><a href="#sources">Sources</a><a href="/docs/">API</a><a href="/rss.xml">RSS</a></nav>
+    <p class="header-status js-only" id="header-status" data-state="loading"><span class="status-dot" aria-hidden="true"></span><strong id="status-label"><span class="load-swap"><span class="load-pending">Checking</span><span class="load-late">No status yet</span></span></strong><span aria-hidden="true">·</span><span id="header-updated"><span class="load-swap"><span class="load-pending">Contacting sources…</span><span class="load-late">Reload the page to try again</span></span></span></p>
+  </header>
+  <main>
+    <section class="hero wrap" aria-labelledby="hero-heading">
+      <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span> INDIAN EXAM NOTICES FROM SELECTED SOURCES</p>
+      <h1 id="hero-heading">Exam notices.<br>Linked to their <em>source.</em></h1>
+      <p class="hero-copy">SSC, railway, banking and other exam notices from a selected set of official sites and news searches. Official items link to the issuing body's own site. Discovery items come from news searches and job-news sites such as Sarkari Result and FreeJobAlert, and are unverified. All results are provisional: confirm dates and eligibility on the official site before you act.</p>
+      <div class="hero-actions"><a class="primary-button" href="#updates">Browse updates <span aria-hidden="true">↓</span></a><span class="hero-note">No sign-in · Provisional results</span></div>
+      <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring ring-one"></div><div class="orbit-ring ring-two"></div><div class="orbit-core">↗</div><span class="orbit-label label-one">SSC</span><span class="orbit-label label-two">RRB</span><span class="orbit-label label-three">BANKING</span></div>
+    </section>
+
+    <section class="stats wrap js-only" aria-labelledby="stats-heading">
+      <h2 id="stats-heading" class="visually-hidden">Feed summary</h2>
+      <div><span class="stat-value" id="total-count">—</span><span class="stat-label">Updates listed</span></div>
+      <div><span class="stat-value" id="official-count">—</span><span class="stat-label">Official sources OK</span></div>
+      <div><span class="stat-value" id="discovery-count">—</span><span class="stat-label">Discovery feeds OK</span></div>
+      <div class="stats-message" data-state="loading" id="stats-freshness"><span class="status-dot" aria-hidden="true"></span><span><span class="stat-label">Last successful update</span><span class="last-update" id="last-update"><span class="load-swap"><span class="load-pending">Checking…</span><span class="load-late">Not received</span></span></span></span></div>
+    </section>
+
+    <section class="updates wrap" id="updates" aria-labelledby="updates-heading" tabindex="-1">
+      <div class="section-heading"><div><p class="section-kicker">LATEST NOTICES</p><h2 id="updates-heading">Latest updates<span class="period" aria-hidden="true">.</span></h2></div><button id="refresh" class="refresh-button js-only" type="button"><span aria-hidden="true">↻</span> Refresh</button></div>
+      <div class="toolbar js-only">
+        <div class="filters" role="group" aria-label="Filter by exam category"><button class="filter active" type="button" data-category="" aria-pressed="true">All updates</button><button class="filter" type="button" data-category="ssc" aria-pressed="false">SSC</button><button class="filter" type="button" data-category="rrb" aria-pressed="false">Railway</button><button class="filter" type="button" data-category="banking" aria-pressed="false">Banking</button><button class="filter" type="button" data-category="other" aria-pressed="false">Other exams</button></div>
+        <div class="toolbar-controls">
+          <label class="official-toggle"><input type="checkbox" id="official-only"> Official sources only</label>
+          <label class="search"><span aria-hidden="true">⌕</span><span class="visually-hidden">Search updates</span><input id="search" type="search" placeholder="Search updates" autocomplete="off" spellcheck="false"></label>
+        </div>
+      </div>
+      <div class="kind-filters js-only" role="group" aria-label="Filter by notice type"><button class="kind-filter active" type="button" data-kind="" aria-pressed="true">All types</button><button class="kind-filter" type="button" data-kind="recruitment" aria-pressed="false">Recruitment</button><button class="kind-filter" type="button" data-kind="admit-card" aria-pressed="false">Admit card</button><button class="kind-filter" type="button" data-kind="result" aria-pressed="false">Result</button><button class="kind-filter" type="button" data-kind="answer-key" aria-pressed="false">Answer key</button><button class="kind-filter" type="button" data-kind="exam-date" aria-pressed="false">Exam date</button><button class="kind-filter" type="button" data-kind="pdf" aria-pressed="false">Has PDF</button></div>
+      <div id="notice" class="notice" role="status" data-tone="info">Results are provisional: confirm dates and eligibility on official websites.</div>
+      <div id="news-list" class="news-list">
+        <p class="loading js-only">Loading the latest updates…<span class="load-fallback">If nothing appears, use the <a class="inline-link" href="/rss.xml">RSS feed</a> or the <a class="inline-link" href="/api/v1/news">JSON API</a>.</span></p>
+        <noscript><p class="empty">The update list needs JavaScript. Use the <a class="inline-link" href="/rss.xml">RSS feed</a> or the <a class="inline-link" href="/api/v1/news">JSON API</a> instead.</p></noscript>
+      </div>
+      <div class="list-footer"><p id="result-count" aria-live="polite"></p><button id="load-more" class="more-button" type="button" hidden>Load more <span aria-hidden="true">↓</span></button></div>
+    </section>
+
+    <section class="source-section" id="sources" aria-labelledby="sources-heading">
+      <div class="wrap">
+        <div class="source-intro">
+          <p class="section-kicker">TRUST THE SOURCE</p>
+          <h2 id="sources-heading">Sources and freshness<span class="period" aria-hidden="true">.</span></h2>
+          <p>Official sources are the issuing bodies' own notice pages and feeds. Discovery feeds come from news searches and job-news sites (Sarkari Result, FreeJobAlert, SarkariExam, RojgarResult, GovtJobsAlert) and are not verified. Notice types and PDF labels are guessed from titles and links. Always confirm deadlines, eligibility and application links with the official exam body.</p>
+        </div>
+        <div class="table-wrap js-only">
+          <table class="source-table" role="table">
+            <caption>Status of each source at the last update</caption>
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Source</th><th scope="col" role="columnheader">Type</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Last success</th><th scope="col" role="columnheader">Items</th><th scope="col" role="columnheader">Typical delay</th></tr></thead>
+            <tbody id="source-rows" role="rowgroup"><tr role="row"><td role="cell" colspan="6"><span class="load-swap"><span class="load-pending">Loading source status…</span><span class="load-late">Source status has not loaded. The <a class="inline-link" href="/api/v1/sources">sources API</a> lists the same status.</span></span></td></tr></tbody>
+          </table>
+        </div>
+        <noscript><p class="method-note">The source table needs JavaScript. The <a class="inline-link" href="/api/v1/sources">sources API</a> lists the same status.</p></noscript>
+        <p class="method-note lag-note" id="lag-note" hidden><strong>Note on delay figures.</strong> <span id="lag-note-text"></span></p>
+        <p class="method-note"><strong>How delay is measured.</strong> Delay is the time this service first saw a notice minus the publication time the source shows. Notices that were already listed when monitoring began are excluded. Where a source shows only a date, delay is counted in days. Up to the cache time (about 10 minutes) can pass before a new notice appears here.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer"><span class="footer-brand">ExamPulse<span class="period" aria-hidden="true">.</span></span><span>Provisional results · Verify at the official site</span><span class="footer-links"><a href="/docs/">API docs</a><a href="/api/v1/news">JSON API</a><a href="/rss.xml">RSS feed</a><a href="/feed.json">JSON Feed</a></span></footer>
+</body>
+</html>

@@ -1,0 +1,13 @@
+.wrangler/
+.wrangler-build/
+.wrangler-config/
+node_modules/
+.ingest-state.json
+
+# Local secrets. Wrangler reads .dev.vars, .dev.vars.<environment>, .env and .env.<environment>
+# (plus .local variants); keep every one of them out of source control. Only the example is shared.
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.dev.vars.example

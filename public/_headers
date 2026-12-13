@@ -1,0 +1,16 @@
+# Security headers for static dashboard assets (Workers static assets _headers format).
+# API responses come from the Worker and set their own headers.
+# script-src names the exact GSAP file (a path without a trailing slash matches only that file), so no other
+# cdnjs library can run on this page. Update it together with the <script> src and integrity in index.html.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+
+# The API description is public: let OpenAPI viewers and client generators on other sites read it.
+/openapi.yaml
+  Access-Control-Allow-Origin: *
+  Content-Type: application/yaml; charset=utf-8

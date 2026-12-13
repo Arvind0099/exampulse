@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091018">
+  <meta name="description" content="Free JSON, RSS and JSON Feed API for Indian exam notices (SSC, railway, banking, PSC, NTA and more). No key needed. Results are provisional.">
+  <title>API documentation — ExamPulse exam notices</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="/docs/docs.css">
+  <link rel="alternate" type="application/rss+xml" title="ExamPulse exam notices (RSS)" href="/rss.xml">
+  <link rel="alternate" type="application/feed+json" title="ExamPulse exam notices (JSON Feed)" href="/feed.json">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">E<span>.</span></span><span>ExamPulse</span></a>
+    <nav aria-label="Main"><a href="/">Dashboard</a><a href="/docs/" aria-current="page">API</a><a href="/openapi.yaml">OpenAPI</a><a href="/rss.xml">RSS</a></nav>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <a href="#quick-start">Quick start</a>
+      <a href="#endpoints">Endpoints</a>
+      <a href="#parameters">Query parameters</a>
+      <a href="#items">Item fields</a>
+      <a href="#meta">Response meta</a>
+      <a href="#feeds">RSS and JSON Feed</a>
+      <a href="#sources">Sources endpoint</a>
+      <a href="#errors">Errors</a>
+      <a href="#caching">Freshness and caching</a>
+      <a href="#examples">Code examples</a>
+      <a href="#rules">Fair use and caveats</a>
+      <a href="#changelog">Changelog</a>
+    </nav>
+
+    <main id="content" class="docs">
+      <p class="kicker">API · v1 · no key needed</p>
+      <h1>Exam notices API<span class="period" aria-hidden="true">.</span></h1>
+      <p class="lead">A free, read-only API for Indian exam notices: SSC, railway (RRB), banking (IBPS, SBI), state PSCs (BPSC, TNPSC), NTA (CUET), CTET, KVS and more, plus unverified results from job-news sites. Use it as JSON, RSS 2.0 or JSON Feed 1.1, from a server or straight from a browser (CORS is open).</p>
+
+      <div class="callout warn" role="note">
+        <strong>Everything here is provisional.</strong> Official items are scraped automatically from exam bodies' websites and nobody reviews them. Discovery items come from news searches and third-party job sites and are unverified. Always confirm dates, eligibility and links on the issuing body's own website, and tell your users to do the same.
+      </div>
+
+      <section id="quick-start" aria-labelledby="quick-start-h">
+        <h2 id="quick-start-h">Quick start</h2>
+        <p>Base URL:</p>
+        <pre><code>https://examfeed.arvind.eu.org</code></pre>
+        <p>The older address <code>https://exam-news-feed.arvind00.workers.dev</code> serves the same API and keeps working.</p>
+        <p>The ten newest notices:</p>
+        <pre><code>curl "https://examfeed.arvind.eu.org/api/v1/news?limit=10"</code></pre>
+        <p>Only official banking notices, as RSS for a feed reader:</p>
+        <pre><code>https://examfeed.arvind.eu.org/rss.xml?category=banking&amp;sourceType=official</code></pre>
+        <p>Machine-readable spec: <a href="/openapi.yaml">/openapi.yaml</a> (OpenAPI 3.1). Paste that URL into any OpenAPI viewer or client generator.</p>
+      </section>
+
+      <section id="endpoints" aria-labelledby="endpoints-h">
+        <h2 id="endpoints-h">Endpoints</h2>
+        <p>All endpoints accept <code>GET</code>, <code>HEAD</code> and <code>OPTIONS</code> only.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Path</th><th scope="col">Returns</th></tr></thead>
+          <tbody>
+            <tr><td><a href="/api/v1/news"><code>/api/v1/news</code></a></td><td>Notices as JSON: <code>{ data: [Item], meta: {…} }</code>, newest first.</td></tr>
+            <tr><td><a href="/rss.xml"><code>/rss.xml</code></a></td><td>The same notices as RSS 2.0.</td></tr>
+            <tr><td><a href="/feed.json"><code>/feed.json</code></a></td><td>The same notices as JSON Feed 1.1. PDFs are listed as attachments.</td></tr>
+            <tr><td><a href="/api/v1/sources"><code>/api/v1/sources</code></a></td><td>Every source with its status, item count and measured delay.</td></tr>
+            <tr><td><a href="/health"><code>/health</code></a></td><td>Liveness: <code>{ status: "ok", backend, configuredBackend }</code>. Never cached.</td></tr>
+            <tr><td><a href="/openapi.yaml"><code>/openapi.yaml</code></a></td><td>The OpenAPI 3.1 description of this API.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="parameters" aria-labelledby="parameters-h">
+        <h2 id="parameters-h">Query parameters</h2>
+        <p>The same parameters work on <code>/api/v1/news</code>, <code>/rss.xml</code> and <code>/feed.json</code>. An invalid value returns <code>400</code> with an error code; nothing is silently ignored.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Parameter</th><th scope="col">Values</th><th scope="col">Default</th></tr></thead>
+          <tbody>
+            <tr><td><code>category</code></td><td><code>ssc</code>, <code>rrb</code>, <code>banking</code>, <code>other</code> (PSCs, NTA, CTET, KVS, defence, universities…)</td><td>all</td></tr>
+            <tr><td><code>sourceType</code></td><td><code>official</code> (exam body's own site) or <code>discovery</code> (news search and job-news sites, unverified)</td><td>both</td></tr>
+            <tr><td><code>limit</code></td><td>1 to 100</td><td>20</td></tr>
+            <tr><td><code>offset</code></td><td>0 to 1000</td><td>0</td></tr>
+          </tbody>
+        </table></div>
+        <p>Example: the second page of 50 official SSC notices.</p>
+        <pre><code>/api/v1/news?category=ssc&amp;sourceType=official&amp;limit=50&amp;offset=50</code></pre>
+      </section>
+
+      <section id="items" aria-labelledby="items-h">
+        <h2 id="items-h">Item fields</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>string</td><td>Stable id: the first 32 hex characters of SHA-256 of <code>canonicalUrl</code>. Use it to de-duplicate.</td></tr>
+            <tr><td><code>title</code></td><td>string</td><td>The notice title as the source shows it.</td></tr>
+            <tr><td><code>url</code></td><td>string</td><td>Link to the notice. Use this for links.</td></tr>
+            <tr><td><code>canonicalUrl</code></td><td>string</td><td>Normalised identity of the notice. Not always a working link.</td></tr>
+            <tr><td><code>category</code></td><td><code>ssc</code> | <code>rrb</code> | <code>banking</code> | <code>other</code></td><td>Exam family. For aggregator items it is guessed from the title.</td></tr>
+            <tr><td><code>source</code>, <code>sourceId</code></td><td>string</td><td>Which source reported it (see <a href="#sources">/api/v1/sources</a>).</td></tr>
+            <tr><td><code>sourceType</code></td><td><code>official</code> | <code>discovery</code></td><td>Official exam-body site, or unverified discovery.</td></tr>
+            <tr><td><code>officialSite</code></td><td>string</td><td>Where readers should verify the notice.</td></tr>
+            <tr><td><code>verified</code></td><td><code>false</code></td><td>Always false: nobody reviews items.</td></tr>
+            <tr><td><code>publishedAt</code></td><td>string | null</td><td>ISO 8601 UTC. A date without a time is stored as 00:00 IST on that date.</td></tr>
+            <tr><td><code>publishedPrecision</code></td><td><code>datetime</code> | <code>date</code> | null</td><td><code>date</code> means the source gave no reliable time of day.</td></tr>
+            <tr><td><code>firstSeenAt</code></td><td>string | null</td><td>When this service first saw the item. <code>null</code> means it was already listed when monitoring of its source began.</td></tr>
+            <tr><td><code>kind</code></td><td><code>recruitment</code> | <code>admit-card</code> | <code>result</code> | <code>answer-key</code> | <code>exam-date</code> | <code>syllabus</code> | <code>notice</code></td><td>Notice type, guessed from the title. A hint, not a fact.</td></tr>
+            <tr><td><code>linkType</code></td><td><code>pdf</code> | <code>page</code></td><td><code>pdf</code> when <code>url</code> points straight at a PDF file.</td></tr>
+            <tr><td><code>exam</code>, <code>noticeType</code></td><td>string | null</td><td>Labels the source itself shows, when present. Never guessed.</td></tr>
+            <tr><td><code>provenance</code></td><td>array</td><td>Every source that reported the item: <code>{ sourceId, sourceType, url, firstSeenAt }</code>.</td></tr>
+          </tbody>
+        </table></div>
+        <p>Sample item:</p>
+<pre><code>{
+  "id": "3f6c…",
+  "title": "Release of Admit Card for Joint CSIR-UGC NET December 2026 Examination",
+  "url": "https://nta.ac.in/Download/Notice/Notice_20261211184016.pdf",
+  "category": "other",
+  "source": "NTA official notices",
+  "sourceType": "official",
+  "officialSite": "https://nta.ac.in",
+  "verified": false,
+  "publishedAt": "2026-12-11T13:10:16.000Z",
+  "publishedPrecision": "datetime",
+  "kind": "admit-card",
+  "linkType": "pdf",
+  …
+}</code></pre>
+      </section>
+
+      <section id="meta" aria-labelledby="meta-h">
+        <h2 id="meta-h">Response meta</h2>
+        <p><code>/api/v1/news</code> returns <code>meta</code> next to <code>data</code>:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Field</th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>total</code>, <code>limit</code>, <code>offset</code></td><td>Paging. <code>total</code> counts every match for your filters.</td></tr>
+            <tr><td><code>categories</code></td><td>The allowed <code>category</code> values.</td></tr>
+            <tr><td><code>provisional</code></td><td>Always <code>true</code>.</td></tr>
+            <tr><td><code>ingestedAt</code>, <code>lastSuccessfulIngestAt</code>, <code>servedAt</code></td><td>When the data was collected, when collection last succeeded, and when this response was made.</td></tr>
+            <tr><td><code>stale</code>, <code>staleAfterSeconds</code></td><td><code>stale</code> is true when the last successful collection is older than <code>staleAfterSeconds</code>. Show a warning when it is.</td></tr>
+            <tr><td><code>partial</code>, <code>staleSourceCount</code></td><td>At least one source failed on its latest attempt; its earlier items are still listed.</td></tr>
+            <tr><td><code>sourceStatus</code></td><td>One entry per source: <code>ok</code>, <code>stale</code>, <code>error</code>, <code>itemCount</code>, <code>lastAttemptAt</code>, <code>lastSuccessAt</code>, <code>durationMs</code>.</td></tr>
+            <tr><td><code>backend</code></td><td>Where the data was read from (<code>supabase</code> in production).</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="feeds" aria-labelledby="feeds-h">
+        <h2 id="feeds-h">RSS and JSON Feed</h2>
+        <ul>
+          <li><strong>RSS 2.0</strong> (<code>/rss.xml</code>): <code>&lt;guid&gt;</code> is the item <code>id</code>; the first <code>&lt;category&gt;</code> is the exam category and the second is the <code>kind</code>; <code>&lt;description&gt;</code> says whether the item is official or an unverified discovery result.</li>
+          <li><strong>JSON Feed 1.1</strong> (<code>/feed.json</code>): <code>id</code> is the item <code>id</code>, <code>tags</code> hold the category, source type and kind, and a PDF link also appears under <code>attachments</code> with <code>mime_type: application/pdf</code>.</li>
+          <li>Both support the same filters as the JSON API, so you can subscribe to exactly what you need, for example <a href="/rss.xml?category=rrb"><code>/rss.xml?category=rrb</code></a> or <a href="/feed.json?sourceType=official"><code>/feed.json?sourceType=official</code></a>.</li>
+          <li>The dashboard advertises both feeds, so most feed readers find them from the home page URL.</li>
+        </ul>
+      </section>
+
+      <section id="sources" aria-labelledby="sources-h">
+        <h2 id="sources-h">Sources endpoint</h2>
+        <p><code>/api/v1/sources</code> returns <code>{ sources: [...], meta }</code>. Each source has <code>id</code>, <code>name</code>, <code>category</code>, <code>type</code>, <code>format</code>, <code>feedUrl</code>, <code>officialSite</code>, <code>pollMinutes</code>, a <code>status</code> object (as in <code>meta.sourceStatus</code>) and <code>lag</code>, the measured delay between a notice's publication and its first appearance here, over the last 30 days.</p>
+      </section>
+
+      <section id="errors" aria-labelledby="errors-h">
+        <h2 id="errors-h">Errors</h2>
+        <p>Errors are JSON <code>{ "error": "&lt;code&gt;" }</code> on every path, including <code>/rss.xml</code>, and carry CORS headers.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">When</th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td><code>invalid_category</code>, <code>invalid_source_type</code>, <code>invalid_limit</code>, <code>invalid_offset</code></td><td>A query parameter is out of range. The body lists the allowed values.</td></tr>
+            <tr><td>404</td><td><code>not_found</code></td><td>Unknown <code>/api/</code> path.</td></tr>
+            <tr><td>405</td><td><code>method_not_allowed</code></td><td>Anything but GET, HEAD or OPTIONS. <code>Allow</code> lists them.</td></tr>
+            <tr><td>503</td><td><code>storage_unavailable</code></td><td>The database could not be read. Retry after the <code>Retry-After</code> seconds (60).</td></tr>
+            <tr><td>500</td><td><code>internal_error</code></td><td>Unexpected failure. Retry later.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="caching" aria-labelledby="caching-h">
+        <h2 id="caching-h">Freshness and caching</h2>
+        <ul>
+          <li>Sources are polled every 5 to 15 minutes (official pages every 5 to 10, job-news feeds every 10, news searches every 15). A new notice usually appears here 5 to 7 minutes after the source publishes it.</li>
+          <li>Responses carry <code>Cache-Control: public, max-age=60</code> and an <code>ETag</code>. Send the ETag back in <code>If-None-Match</code> and you get <code>304 Not Modified</code> with no body when nothing changed.</li>
+          <li>Polling more often than once a minute gains nothing.</li>
+        </ul>
+      </section>
+
+      <section id="examples" aria-labelledby="examples-h">
+        <h2 id="examples-h">Code examples</h2>
+        <h3>JavaScript (browser or Node 18+)</h3>
+<pre><code>const res = await fetch('https://examfeed.arvind.eu.org/api/v1/news?category=ssc&amp;limit=20');
+if (!res.ok) throw new Error((await res.json()).error);
+const { data, meta } = await res.json();
+if (meta.stale) console.warn('Data may be out of date');
+for (const item of data) {
+  console.log(item.publishedAt, item.kind, item.title, item.url,
+    item.sourceType === 'official' ? '(official)' : '(unverified)');
+}</code></pre>
+        <h3>Python</h3>
+<pre><code>import requests
+
+r = requests.get(
+    "https://examfeed.arvind.eu.org/api/v1/news",
+    params={"category": "banking", "sourceType": "official", "limit": 50},
+    timeout=20,
+)
+r.raise_for_status()
+for item in r.json()["data"]:
+    print(item["publishedAt"], item["kind"], item["title"], item["url"])</code></pre>
+        <h3>Only what changed (ETag)</h3>
+<pre><code>etag=$(curl -sI "https://examfeed.arvind.eu.org/api/v1/news" | grep -i '^etag:' | cut -d' ' -f2- | tr -d '\r')
+curl -s -o /dev/null -w "%{http_code}\n" -H "If-None-Match: $etag" \
+  "https://examfeed.arvind.eu.org/api/v1/news"   # 304 when unchanged</code></pre>
+        <h3>Telegram or Discord bots</h3>
+        <p>Poll <code>/api/v1/news?limit=50</code> every few minutes, remember the <code>id</code>s you have already posted, and post only new ones. Include <code>url</code> and say whether the item is official or unverified.</p>
+      </section>
+
+      <section id="rules" aria-labelledby="rules-h">
+        <h2 id="rules-h">Fair use and caveats</h2>
+        <ul>
+          <li>No key or sign-up. Be gentle: cache responses, use ETags, and poll at most once a minute.</li>
+          <li>Show <code>sourceType</code> to your users. Label discovery items as unverified, and link to <code>url</code> or <code>officialSite</code> rather than copying notice content.</li>
+          <li><code>kind</code>, <code>linkType</code> and aggregator categories are guessed from titles and links. Treat them as hints.</li>
+          <li>Some exam bodies cannot be read automatically (UPSC and RBI use bot protection, which this service does not work around). Their notices may still appear through the discovery sources, unverified.</li>
+          <li>The service runs on free tiers and comes with no uptime guarantee. Handle <code>503</code> and keep your last good copy.</li>
+          <li>Version <code>v1</code> only changes additively: new fields and endpoints may appear, existing ones keep their meaning. Ignore fields you don't know.</li>
+        </ul>
+      </section>
+
+      <section id="changelog" aria-labelledby="changelog-h">
+        <h2 id="changelog-h">Changelog</h2>
+        <ul>
+          <li><strong>1.4.0</strong> (13 Dec 2026): <code>/feed.json</code> (JSON Feed 1.1); item fields <code>kind</code> and <code>linkType</code>; more official sources (CTET, KVS, BPSC, TNPSC, CUET) and job-news discovery feeds; this page and <code>/openapi.yaml</code>.</li>
+          <li><strong>1.3.0</strong>: <code>meta.staleAfterSeconds</code>.</li>
+          <li><strong>1.2.0</strong>: <code>/health</code> adds <code>configuredBackend</code>; CORS on every error.</li>
+          <li><strong>1.1.0</strong>: stable hashed <code>id</code>, <code>sourceType</code> filter, provenance, ETags.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer"><span>ExamPulse<span class="period" aria-hidden="true">.</span></span><span>Provisional results · Verify at the official site</span><span class="footer-links"><a href="/">Dashboard</a><a href="/openapi.yaml">OpenAPI</a><a href="/rss.xml">RSS</a><a href="/feed.json">JSON Feed</a></span></footer>
+</body>
+</html>

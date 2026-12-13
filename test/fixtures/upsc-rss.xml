@@ -1,0 +1,47 @@
+<!-- Source: https://www.upsc.gov.in/rss-feed/ | captured 2026-12-12 with a plain GET using curl's default User-Agent (the Worker User-Agent received HTTP 403 from Akamai) | complete feed -->
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+    <channel>
+        <title>Union Public Service Commission</title>
+        <link>https://www.upsc.gov.in/</link>
+        <description>Recruitment Advertisements of UPSC</description>
+        <language>en-us</language>
+        <pubDate>Sat, 12 Dec 2026 13:14:27 +0000</pubDate>
+        <lastBuildDate>Sat, 12 Dec 2026 13:14:27 +0000</lastBuildDate>
+
+        <item>
+            <title>Union Public Service Commission</title>
+            <link>https://www.upsc.gov.in/uploads/2026/12/AdvtNo-15-2026-Engl-111226.pdf</link>
+            <guid>Advertisement No. 15 - 2026</guid>
+            <pubDate>Fri, 11 Dec 2026 16:55:00 +0000</pubDate>
+
+			
+            <description>Advertisement No. 15 - 2026</description>
+        </item>
+ <item>
+             
+
+			
+            <pubDate>Thu, 01 Jan 1970 00:00:00 +0000</pubDate>
+            <description>Advertisement No. 15 - 2026</description>
+        </item>
+
+        <item>
+            <title>Union Public Service Commission</title>
+            <link>https://www.upsc.gov.in/uploads/2026/11/AdvtNo-14-2026-Engl-271126.pdf</link>
+            <guid>Advertisement No. 14 - 2026</guid>
+            <pubDate>Fri, 27 Nov 2026 16:50:00 +0000</pubDate>
+
+			
+            <description>Advertisement No. 14 - 2026</description>
+        </item>
+ <item>
+             
+
+			
+            <pubDate>Thu, 01 Jan 1970 00:00:00 +0000</pubDate>
+            <description>Advertisement No. 14 - 2026</description>
+        </item>
+
+    </channel>
+</rss>

@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "exam-news-feed",
+  "main": "src/index.js",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // The newest date the installed Wrangler 4.86 runtime supports, so `wrangler dev` matches deploys.
+  // Raise it only after upgrading Wrangler and re-running the checks.
+  "compatibility_date": "2026-05-03",
+  // Hosting: Workers Free plan plus an external ingester. The deployed
+  // Worker only reads Supabase; scripts/ingest.mjs (scheduled outside Cloudflare) writes. A full
+  // ingestion costs 150-350 ms of CPU against the Free plan's 10 ms, so there is no cron and no
+  // live fallback here: a failed read returns 503 storage_unavailable instead of an over-limit
+  // request. `npm run dev` overrides these two vars to run live mode locally (no CPU limit there).
+  "triggers": { "crons": [] },
+  // To serve it from your own domain, add:
+  //   "routes": [{ "pattern": "feed.example.com", "custom_domain": true }],
+  //   "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    // Optional: "PUBLIC_ORIGIN": "https://feed.example.com" (see README "Configuration").
+    "CACHE_TTL_SECONDS": "600",
+    "DATA_BACKEND": "supabase",
+    "LIVE_FALLBACK": "false",
+    "STALE_SOURCE_MAX_HOURS": "72",
+    // "off" drops the Google News discovery feeds (robots.txt and quality concerns: docs/sources/inventory.md).
+    "DISCOVERY_FEEDS": "on"
+  },
+  // Staging Worker ("exam-news-feed-staging") for the Supabase checks in docs/supabase.md. It is
+  // used only with `--env staging` and creates nothing until someone deploys it after review.
+  // vars are not inherited from the top level, so all of them are repeated here. The cron is off
+  // so staging never writes; ingestion for staging runs through scripts/ingest.mjs.
+  "env": {
+    "staging": {
+      "triggers": { "crons": [] },
+      "vars": {
+        "CACHE_TTL_SECONDS": "600",
+        "DATA_BACKEND": "supabase",
+        "LIVE_FALLBACK": "true",
+        "STALE_SOURCE_MAX_HOURS": "72",
+        "DISCOVERY_FEEDS": "on"
+      }
+    }
+  }
+}

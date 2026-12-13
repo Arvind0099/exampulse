@@ -1,0 +1,382 @@
+openapi: 3.1.0
+info:
+  title: Indian exam news API
+  version: 1.4.0
+  description: |
+    Exam notices for SSC, Railway Recruitment Boards, banking (IBPS/SBI) and other public exams.
+    Items come from official exam-body websites (`sourceType: official`) or from labelled third-party
+    discovery feeds (`sourceType: discovery`, unverified). `verified` stays false until a human review
+    process exists. Always confirm a notice on the issuing body's website before acting on it.
+
+    Every response, errors included, carries `Access-Control-Allow-Origin: *` and exposes `ETag`.
+    Error bodies are JSON `{error: <code>}`, also on `/rss.xml`. Besides the per-route codes below,
+    any path can return 404 `not_found` (unknown `/api/` path), 405 `method_not_allowed` (methods
+    other than GET, HEAD and OPTIONS; `Allow` lists them) and 500 `internal_error`.
+
+    Human-readable guide: https://examfeed.arvind.eu.org/docs/ . This file is also served
+    at /openapi.yaml.
+
+    Changes in 1.4.0 (additive): `/feed.json` (JSON Feed 1.1, same filters and ETag rules as RSS);
+    item fields `kind` and `linkType` (hints derived from the title and link); RSS adds the kind as a
+    second `<category>`; more official and discovery sources.
+
+    Changes in 1.3.0 (additive): `/api/v1/news` adds `meta.staleAfterSeconds`, the threshold behind
+    `meta.stale`. The freshness rules now also describe the Supabase backend.
+
+    Changes in 1.2.0 (additive): `/health` adds `configuredBackend`, and `backend` now reports the
+    backend reads actually use. `/api/v1/sources` documents its 503 `storage_unavailable`, which now
+    sends `Retry-After`. 404, 405 and 500 responses now carry CORS headers. `canonicalUrl` can be an
+    identity URL (see `NewsItem`).
+
+    Changes in 1.1.0 (additive, before first deployment): new item fields `canonicalUrl`, `sourceType`,
+    `publishedPrecision`, `firstSeenAt`, `exam`, `noticeType`, `provenance`; new `meta` fields; new
+    `sourceType` query parameter; `ETag`/`If-None-Match` support. Migration note: `id` changed from the
+    item URL to the first 32 hex characters of SHA-256(`canonicalUrl`). Use `url` for links. The RSS
+    `<guid>` uses the new `id`, so feed readers may show existing items once more.
+servers:
+  - url: https://examfeed.arvind.eu.org
+    description: Production (Cloudflare Workers custom domain, reads Supabase)
+  - url: https://exam-news-feed.arvind00.workers.dev
+    description: Same Worker on its workers.dev address
+paths:
+  /api/v1/news:
+    get:
+      summary: List exam notices, newest first
+      description: |
+        Freshness depends on the backend that served the response (`meta.backend`).
+
+        - `live`: data is kept for `CACHE_TTL_SECONDS` (default 600). After that the previous data is
+          still served at once while a refresh runs in the background, so the next request sees the
+          refreshed data. Only a request that finds no earlier data at all waits for the sources.
+        - `supabase`: database reads are cached for min(60, `CACHE_TTL_SECONDS`) seconds, which is 60
+          because the TTL is at least 60: per Worker instance, and on a custom domain also in the data
+          centre's cache. A request that misses both waits for the database. Nothing is refreshed in
+          the background; new data arrives when the scheduled ingest writes it.
+
+        In both cases `meta.stale` is true once the last successful ingest is older than
+        `meta.staleAfterSeconds` (twice `CACHE_TTL_SECONDS`).
+      parameters:
+        - $ref: '#/components/parameters/category'
+        - $ref: '#/components/parameters/sourceType'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/ifNoneMatch'
+      responses:
+        '200':
+          description: Notices and metadata. `meta.stale` and `meta.partial` describe freshness.
+          headers:
+            ETag: { schema: { type: string }, description: Changes when the data or its staleness changes. }
+            Cache-Control: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsResponse' }
+        '304': { description: Not modified since the supplied ETag. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rss.xml:
+    get:
+      summary: RSS 2.0 feed with the same filters as /api/v1/news
+      description: Same data and freshness rules as `/api/v1/news`. Its ETags never match JSON ETags. Errors are JSON.
+      parameters:
+        - $ref: '#/components/parameters/category'
+        - $ref: '#/components/parameters/sourceType'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/ifNoneMatch'
+      responses:
+        '200':
+          description: RSS 2.0. Item `<guid>` is the item `id`; `<description>` says whether the source is official or discovery.
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/rss+xml:
+              schema: { type: string }
+        '304': { description: Not modified since the supplied ETag. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /feed.json:
+    get:
+      summary: JSON Feed 1.1 with the same filters as /api/v1/news
+      description: Same data, freshness and ETag rules as `/rss.xml`. Item `id` is the item `id`; `content_text` says whether the source is official or discovery. `_exam_news.provisional` is always true. Errors are JSON.
+      parameters:
+        - $ref: '#/components/parameters/category'
+        - $ref: '#/components/parameters/sourceType'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/ifNoneMatch'
+      responses:
+        '200':
+          description: JSON Feed 1.1 (https://jsonfeed.org/version/1.1).
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/feed+json:
+              schema: { type: object }
+        '304': { description: Not modified since the supplied ETag. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/sources:
+    get:
+      summary: Configured sources with their latest status and publication-to-listing delay
+      description: |
+        In live mode this route returns 200 even when every source is failing; each `status` says so.
+        Freshness follows the same rules as `/api/v1/news`.
+      responses:
+        '200':
+          description: Sources in registry order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SourcesResponse' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/StorageUnavailable' }
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        '200':
+          description: The Worker is running. No upstream source or database is contacted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, backend, configuredBackend]
+                properties:
+                  status: { const: ok }
+                  service: { const: exam-news-feed }
+                  backend:
+                    enum: [live, supabase]
+                    description: |
+                      The backend reads use: `supabase` only when `DATA_BACKEND` is `supabase` and the Supabase read
+                      configuration is complete. A response's `meta.backend` says which backend served it, which is
+                      `live` when a Supabase read failed and `LIVE_FALLBACK` is true.
+                  configuredBackend:
+                    enum: [live, supabase]
+                    description: The `DATA_BACKEND` setting. It differs from `backend` when the Supabase read configuration is incomplete.
+        '500': { $ref: '#/components/responses/InternalError' }
+components:
+  parameters:
+    category:
+      name: category
+      in: query
+      schema: { enum: [ssc, rrb, banking, other] }
+    sourceType:
+      name: sourceType
+      in: query
+      schema: { enum: [official, discovery] }
+    limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 1000, default: 0 }
+    ifNoneMatch:
+      name: If-None-Match
+      in: header
+      schema: { type: string }
+  responses:
+    BadRequest:
+      description: Invalid query parameter. Nothing upstream was fetched.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { enum: [invalid_category, invalid_source_type, invalid_limit, invalid_offset] }
+              allowed: {}
+    Unavailable:
+      description: |
+        `upstream_unavailable` (with `sources`): every source failed and no earlier data exists. The
+        failure is remembered for 60 seconds, during which requests get this answer without new fetches.
+        `storage_unavailable` (no other fields): `DATA_BACKEND` is `supabase`, `LIVE_FALLBACK` is `false`,
+        and the Supabase read failed or the read configuration is incomplete.
+      headers:
+        Retry-After: { schema: { const: '60' } }
+        Cache-Control: { schema: { const: no-store } }
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/UpstreamUnavailableError'
+              - $ref: '#/components/schemas/StorageUnavailableError'
+    StorageUnavailable:
+      description: |
+        `DATA_BACKEND` is `supabase`, `LIVE_FALLBACK` is `false`, and the Supabase read failed or the read
+        configuration is incomplete. This route never returns `upstream_unavailable`.
+      headers:
+        Retry-After: { schema: { const: '60' } }
+        Cache-Control: { schema: { const: no-store } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/StorageUnavailableError' }
+    InternalError:
+      description: Unexpected failure. No detail is returned.
+      headers:
+        Cache-Control: { schema: { const: no-store } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { enum: [not_found, method_not_allowed, internal_error] }
+    UpstreamUnavailableError:
+      type: object
+      required: [error, sources]
+      properties:
+        error: { const: upstream_unavailable }
+        sources:
+          type: array
+          items: { $ref: '#/components/schemas/SourceStatus' }
+    StorageUnavailableError:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error: { const: storage_unavailable }
+    NewsItem:
+      type: object
+      required: [id, title, url, canonicalUrl, category, source, sourceId, sourceType, officialSite, verified, publishedAt, publishedPrecision, firstSeenAt, exam, noticeType, provenance]
+      properties:
+        id: { type: string, pattern: '^[0-9a-f]{32}$', description: 'SHA-256(canonicalUrl), first 32 hex characters. Opaque.' }
+        title: { type: string, description: Plain text as shown by the source. }
+        url:
+          type: string
+          format: uri
+          description: 'http(s) link from the primary source. When several notices share one link, it can end in a fragment (for example `#2026-12-10`) that tells them apart.'
+        canonicalUrl:
+          type: string
+          format: uri
+          description: |
+            The URL the `id` is computed from. Usually the item URL with a lower-case scheme and host, no
+            default port, no fragment, and no `utm_*`, `fbclid` or `gclid` parameters. For sources whose links
+            do not identify one notice (for example a page that lists several notices), it is an identity URL
+            `<origin>/#notice=<key>`: the source site's origin plus the percent-encoded notice key that the
+            source adapter derives from the listing. An identity URL is not meant to be opened; use `url`.
+        category: { enum: [ssc, rrb, banking, other] }
+        source: { type: string, description: Primary source name. Official sources take priority. }
+        sourceId: { type: string }
+        sourceType: { enum: [official, discovery] }
+        officialSite: { type: string, format: uri, description: Where to verify the notice. }
+        verified: { const: false }
+        publishedAt: { type: [string, 'null'], format: date-time, description: 'UTC. Date-only values are 00:00 IST on that date.' }
+        publishedPrecision: { enum: [datetime, date, null] }
+        firstSeenAt: { type: [string, 'null'], format: date-time, description: 'null means the item was listed before monitoring of its source began.' }
+        exam: { type: [string, 'null'] }
+        noticeType: { type: [string, 'null'] }
+        kind:
+          enum: [recruitment, admit-card, result, answer-key, exam-date, syllabus, notice]
+          description: Guessed from the title and noticeType at read time; a hint, not a fact.
+        linkType: { enum: [pdf, page], description: '`pdf` when the link path ends in .pdf.' }
+        provenance:
+          type: array
+          items:
+            type: object
+            required: [sourceId, sourceType, url, firstSeenAt]
+            properties:
+              sourceId: { type: string }
+              sourceType: { enum: [official, discovery] }
+              url: { type: string, format: uri }
+              firstSeenAt: { type: [string, 'null'], format: date-time }
+    SourceStatus:
+      type: object
+      required: [id, ok, name, category, type, stale, error, itemCount, lastAttemptAt, lastSuccessAt, durationMs]
+      properties:
+        id: { type: string }
+        ok: { type: boolean, description: The latest attempt succeeded (including HTTP 304). }
+        name: { type: string }
+        category: { enum: [ssc, rrb, banking, other] }
+        type: { enum: [official, discovery] }
+        stale: { type: boolean, description: The latest attempt failed and the last successful items are still shown. }
+        error:
+          type: [string, 'null']
+          description: 'timeout, network, http_<status>, too_large, layout_changed, parse_error or not_attempted.'
+        itemCount: { type: integer }
+        lastAttemptAt: { type: [string, 'null'], format: date-time }
+        lastSuccessAt: { type: [string, 'null'], format: date-time }
+        durationMs: { type: [integer, 'null'] }
+    Lag:
+      type: object
+      required: [precision, sampleSize, windowDays]
+      description: Publication-to-listing delay over the last 30 days, excluding items listed before monitoring began.
+      properties:
+        precision: { enum: [datetime, date, null] }
+        sampleSize: { type: integer }
+        p50Minutes: { type: number }
+        p95Minutes: { type: number }
+        p50Days: { type: number }
+        p95Days: { type: number }
+        windowDays: { const: 30 }
+    NewsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/NewsItem' }
+        meta:
+          type: object
+          required: [total, limit, offset, categories, sourceStatus, provisional, ingestedAt, lastSuccessfulIngestAt, servedAt, stale, staleAfterSeconds, partial, staleSourceCount, backend]
+          properties:
+            total: { type: integer }
+            limit: { type: integer }
+            offset: { type: integer }
+            categories:
+              type: array
+              items: { type: string }
+            sourceStatus:
+              type: array
+              items: { $ref: '#/components/schemas/SourceStatus' }
+            provisional: { const: true }
+            ingestedAt: { type: [string, 'null'], format: date-time, description: When the served data was assembled. }
+            lastSuccessfulIngestAt: { type: [string, 'null'], format: date-time, description: Newest time at least one source succeeded. }
+            servedAt: { type: string, format: date-time }
+            stale: { type: boolean, description: 'The last successful ingest is older than `staleAfterSeconds`.' }
+            staleAfterSeconds:
+              type: integer
+              minimum: 120
+              maximum: 7200
+              description: 'The server''s stale threshold in seconds: twice `CACHE_TTL_SECONDS` (which is clamped to 60..3600). Added in 1.3.0.'
+            partial: { type: boolean, description: At least one source is failing. }
+            staleSourceCount: { type: integer, description: Number of failing sources. }
+            backend: { enum: [live, supabase] }
+    SourcesResponse:
+      type: object
+      required: [sources, meta]
+      properties:
+        sources:
+          type: array
+          items:
+            type: object
+            required: [id, name, category, type, format, feedUrl, officialSite, verified, pollMinutes, status, lag]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              category: { enum: [ssc, rrb, banking, other] }
+              type: { enum: [official, discovery] }
+              format: { enum: [html, rss, json] }
+              feedUrl: { type: string, format: uri }
+              officialSite: { type: string, format: uri }
+              verified: { const: false }
+              pollMinutes: { type: integer }
+              status:
+                oneOf:
+                  - $ref: '#/components/schemas/SourceStatus'
+                  - type: 'null'
+              lag: { $ref: '#/components/schemas/Lag' }
+        meta:
+          type: object
+          properties:
+            ingestedAt: { type: [string, 'null'], format: date-time }
+            lastSuccessfulIngestAt: { type: [string, 'null'], format: date-time }
+            backend: { enum: [live, supabase] }
+            servedAt: { type: string, format: date-time }
+            lagBasis: { type: string }
+            lagNote: { type: [string, 'null'] }

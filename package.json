@@ -1,0 +1,18 @@
+{
+  "name": "exampulse",
+  "description": "Indian exam notices from official sites as a JSON API, RSS and JSON Feed, on Cloudflare Workers and Supabase",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --var DATA_BACKEND:live --var LIVE_FALLBACK:true",
+    "deploy": "wrangler deploy",
+    "test": "node --test",
+    "check": "node --check src/index.js && node --test",
+    "dry-run": "wrangler deploy --dry-run --outdir .wrangler-build",
+    "smoke": "node scripts/smoke-sources.mjs",
+    "ingest": "node scripts/ingest.mjs",
+    "dev:supabase": "wrangler dev",
+    "edge:sync": "node scripts/sync-edge.mjs"
+  }
+}
